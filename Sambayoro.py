@@ -28,10 +28,6 @@ def get_connection():
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode()).hexdigest()
 
-def normalize_phone(phone: str) -> str:
-    """Normalise un numéro pour comparer les formats (espaces, +, tirets, etc.)."""
-    return "".join(ch for ch in str(phone or "") if ch.isdigit())
-
 def generate_ref(prefix: str) -> str:
     rand_str = ''.join(random.choices(string.ascii_uppercase + string.digits, k=5))
     return f"{prefix}-{datetime.now().strftime('%y%m')}-{rand_str}"
@@ -139,16 +135,13 @@ def init_db():
         company TEXT,
         password_hash TEXT NOT NULL,
         status TEXT DEFAULT 'actif',
-        created_at TEXT,
-        photo_data BLOB
+        created_at TEXT
     )''')
 
     # Migration douce pour les bases déjà existantes
     user_columns = [row[1] for row in c.execute("PRAGMA table_info(users)").fetchall()]
     if "username" not in user_columns:
         c.execute("ALTER TABLE users ADD COLUMN username TEXT")
-    if "photo_data" not in user_columns:
-        c.execute("ALTER TABLE users ADD COLUMN photo_data BLOB")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username) WHERE username IS NOT NULL")
 
     c.execute('''CREATE TABLE IF NOT EXISTS settings (
@@ -177,6 +170,15 @@ def init_db():
     if "duration" not in batch_columns:
         c.execute("ALTER TABLE batches ADD COLUMN duration TEXT DEFAULT ''")
 
+    c.execute('''CREATE TABLE IF NOT EXISTS batch_photos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        batch_id INTEGER NOT NULL,
+        image_data BLOB NOT NULL,
+        caption TEXT DEFAULT '',
+        created_at TEXT,
+        FOREIGN KEY(batch_id) REFERENCES batches(id)
+    )''')
+
     c.execute('''CREATE TABLE IF NOT EXISTS groupage_registrations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ref TEXT UNIQUE,
@@ -187,14 +189,8 @@ def init_db():
         product_details TEXT,
         link TEXT,
         status TEXT DEFAULT 'Inscription reçue',
-        created_at TEXT,
-        product_photo BLOB
+        created_at TEXT
     )''')
-
-    # Migration : photo facultative du colis / produit pour les inscriptions groupage.
-    registration_columns = [row[1] for row in c.execute("PRAGMA table_info(groupage_registrations)").fetchall()]
-    if "product_photo" not in registration_columns:
-        c.execute("ALTER TABLE groupage_registrations ADD COLUMN product_photo BLOB")
 
     c.execute('''CREATE TABLE IF NOT EXISTS products (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -517,32 +513,6 @@ div[data-testid="stMetric"]:after { content:""; position:absolute; top:0; left:0
 .sf-feature { backdrop-filter:blur(8px); }
 @media (prefers-reduced-motion: reduce) { *,*:before,*:after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
 @media (max-width:640px) { .main-header:before { font-size:.62rem; letter-spacing:.12em; } .card:hover { transform:none; } }
-
-/* IMAGES GROUPAGE — FORMAT UNIFORME */
-.groupage-image-wrap {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-radius: 16px;
-    margin: 0 0 1rem 0;
-    background: #10231B;
-    border: 1px solid rgba(167,243,208,.16);
-}
-.groupage-image-wrap img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-}
-@media (max-width: 640px) {
-    .groupage-image-wrap {
-        aspect-ratio: 16 / 9;
-        border-radius: 12px;
-        margin-bottom: .8rem;
-    }
-}
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -687,6 +657,16 @@ def render_batch_registration(batch, conn):
         st.write(f"**Clôture :** {batch['close_date']} · **Départ estimé :** {batch['est_departure']} · **Arrivée estimée :** {batch['est_arrival']}")
         if batch['instructions']:
             st.write(batch['instructions'])
+        # Galerie de photos ajoutées par le vendeur pour ce groupage précis.
+        photos = conn.execute("SELECT * FROM batch_photos WHERE batch_id=? ORDER BY id DESC", (batch['id'],)).fetchall()
+        if photos:
+            st.markdown("**📸 Photos de ce groupage**")
+            photo_cols = st.columns(min(3, len(photos)))
+            for photo_index, photo in enumerate(photos):
+                with photo_cols[photo_index % len(photo_cols)]:
+                    st.image(photo['image_data'], use_container_width=True)
+                    if photo['caption']:
+                        st.caption(photo['caption'])
         registered = conn.execute("SELECT COUNT(*) FROM groupage_registrations WHERE batch_id=?", (batch['id'],)).fetchone()[0]
         st.caption(f"{registered} inscription(s) reçue(s)")
         if batch['status'] != 'Ouvert':
@@ -701,7 +681,6 @@ def render_batch_registration(batch, conn):
                 qty = st.number_input("Quantité souhaitée *", min_value=1, value=1, step=1)
                 details = st.text_area("Caractéristiques / variantes", placeholder="Couleur, taille, modèle, dimensions…")
                 link = st.text_input("Lien du produit (facultatif)", placeholder="Lien Alibaba, 1688, Taobao…")
-                product_photo = st.file_uploader("📷 Photo du colis / produit (facultatif)", type=["jpg", "jpeg", "png", "webp"], key=f"batch_photo_{batch['id']}")
                 submit = st.form_submit_button("🙋 M'inscrire à ce groupage", use_container_width=True)
                 if submit:
                     if not product.strip():
@@ -711,8 +690,7 @@ def render_batch_registration(batch, conn):
                     else:
                         ref = generate_ref("GRP")
                         now = datetime.now().strftime("%Y-%m-%d %H:%M")
-                        photo_bytes = product_photo.getvalue() if product_photo is not None else None
-                        conn.execute("INSERT INTO groupage_registrations (ref,batch_id,client_id,product_name,quantity,product_details,link,created_at,product_photo) VALUES (?,?,?,?,?,?,?,?,?)", (ref,batch['id'],client_id,product.strip(),int(qty),details.strip(),link.strip(),now,photo_bytes))
+                        conn.execute("INSERT INTO groupage_registrations (ref,batch_id,client_id,product_name,quantity,product_details,link,created_at) VALUES (?,?,?,?,?,?,?,?)", (ref,batch['id'],client_id,product.strip(),int(qty),details.strip(),link.strip(),now))
                         conn.commit()
                         st.success(f"Inscription enregistrée ! Référence : {ref}")
                         st.rerun()
@@ -751,27 +729,14 @@ if choice in ["🏠 Accueil", "🏠 Accueil Vitrine", "🏠 Aperçu Site Public"
 
 elif choice == "📦 Groupage":
     st.header("📦 Nos 4 types de groupages")
-    st.write("Choisissez la formule adaptée à votre marchandise. Tous les groupages ouverts sont affichés dès votre arrivée dans cette section.")
-    conn = get_connection()
-
-    # Afficher tous les groupages ouverts en un seul endroit, indépendamment
-    # du type choisi ou d'une éventuelle différence d'écriture dans le mode.
-    open_batches = conn.execute("SELECT * FROM batches WHERE LOWER(TRIM(status))='ouvert' ORDER BY id DESC").fetchall()
-    st.markdown("## 🚀 Groupages actuellement ouverts")
-    if open_batches:
-        st.success(f"{len(open_batches)} groupage(s) ouvert(s) — inscriptions disponibles")
-        for batch in open_batches:
-            render_batch_registration(batch, conn)
-    else:
-        st.info("Aucun groupage ouvert pour le moment. Les nouveaux groupages apparaîtront ici dès leur ouverture.")
-
-    st.markdown("## Choisissez votre formule de transport")
+    st.write("Choisissez la formule adaptée à votre marchandise. Les groupages ouverts sont accessibles à l'inscription des clients connectés.")
     groupage_types = [
         {"mode":"Express 7 jours", "title":"Groupage Express", "emoji":"⚡", "rate":"14 000 FCFA / kg", "delay":"7 jours", "image":"https://images.unsplash.com/photo-1566576721346-d4a3b4eaeb55?auto=format&fit=crop&w=900&q=80", "desc":"Transport rapide pour les marchandises urgentes."},
         {"mode":"Groupage par frette 15 jours", "title":"Groupage par frette", "emoji":"📦", "rate":"9 000 FCFA / kg", "delay":"15 jours", "image":"https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=900&q=80", "desc":"Une formule économique pour vos produits au kilo."},
-        {"mode":"Groupage maritime CBM", "title":"Groupage Maritime", "emoji":"🚢", "rate":"190 000 FCFA / CBM", "delay":"Délai selon départ", "image":"https://images.unsplash.com/photo-1725100609222-86a51bee3c3a?auto=format&fit=crop&fm=jpg&q=80&w=900", "desc":"Idéal pour les volumes et marchandises plus importantes."},
+        {"mode":"Groupage maritime CBM", "title":"Groupage Maritime", "emoji":"🚢", "rate":"190 000 FCFA / CBM", "delay":"Délai selon départ", "image":"https://images.unsplash.com/photo-1494412516000-8d5e9b9a2a9a?auto=format&fit=crop&w=900&q=80", "desc":"Idéal pour les volumes et marchandises plus importantes."},
         {"mode":"Groupage aérien", "title":"Groupage Aérien", "emoji":"✈️", "rate":"Tarif défini par le vendeur", "delay":"Délai communiqué à l'ouverture", "image":"https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80", "desc":"Une formule aérienne avec prix et délai précisés par le vendeur."},
     ]
+    conn = get_connection()
     for row in st.columns(2):
         pass
     for idx in range(0, len(groupage_types), 2):
@@ -779,20 +744,17 @@ elif choice == "📦 Groupage":
         for col, info in zip(cols, groupage_types[idx:idx+2]):
             with col:
                 with st.container(border=True):
-                    st.markdown(
-                        f'<div class="groupage-image-wrap">'
-                        f'<img src="{info["image"]}" alt="{info["title"]}">'
-                        f'</div>',
-                        unsafe_allow_html=True
-                    )
+                    st.image(info["image"], use_container_width=True)
                     st.subheader(f"{info['emoji']} {info['title']}")
                     st.markdown(f"**Tarif :** {info['rate']}  \n**Délai indicatif :** {info['delay']}")
                     st.caption(info["desc"])
-                    matching_batches = [b for b in open_batches if (b['mode'] or '').strip().lower() == info['mode'].strip().lower()]
-                    if matching_batches:
-                        st.caption(f"{len(matching_batches)} groupage(s) ouvert(s) de cette formule — affichés dans la liste au-dessus.")
+                    open_batches = conn.execute("SELECT * FROM batches WHERE status='Ouvert' AND mode=? ORDER BY id DESC", (info["mode"],)).fetchall()
+                    if open_batches:
+                        st.success(f"{len(open_batches)} groupage(s) actuellement ouvert(s)")
+                        for batch in open_batches:
+                            render_batch_registration(batch, conn)
                     else:
-                        st.caption("Aucun groupage ouvert de cette formule pour l'instant.")
+                        st.info("Aucun groupage ouvert actuellement. Revenez consulter cette formule prochainement.")
     conn.close()
 
 elif choice == "🛍️ Catalogue à valider":
@@ -888,6 +850,53 @@ elif choice == "🏪 Espace Vendeur" and st.session_state.user and st.session_st
     for batch in seller_batches:
         with st.expander(f"{batch['code']} · {batch['mode']} · {batch['status']}"):
             st.write(f"Clôture : {batch['close_date']} | Départ : {batch['est_departure']} | Arrivée : {batch['est_arrival']}")
+            st.markdown("**📸 Ajouter des photos à ce groupage**")
+            with st.form(f"batch_photos_form_{batch['id']}", clear_on_submit=True):
+                gallery_uploads = st.file_uploader(
+                    "Sélectionner une ou plusieurs photos (PNG/JPG)",
+                    type=["png", "jpg", "jpeg"],
+                    accept_multiple_files=True,
+                    key=f"batch_gallery_upload_{batch['id']}"
+                )
+                gallery_caption = st.text_input("Légende (facultative)", key=f"batch_gallery_caption_{batch['id']}")
+                save_gallery = st.form_submit_button("📤 Ajouter les photos", use_container_width=True)
+                if save_gallery:
+                    if not gallery_uploads:
+                        st.warning("Sélectionnez au moins une photo.")
+                    else:
+                        saved_count = 0
+                        for uploaded_photo in gallery_uploads:
+                            try:
+                                photo_bytes = uploaded_photo.getvalue()
+                                from PIL import Image
+                                import io
+                                image = Image.open(io.BytesIO(photo_bytes))
+                                image.verify()
+                                conn.execute(
+                                    "INSERT INTO batch_photos (batch_id,image_data,caption,created_at) VALUES (?,?,?,?)",
+                                    (batch['id'], photo_bytes, gallery_caption.strip(), datetime.now().strftime("%Y-%m-%d %H:%M"))
+                                )
+                                saved_count += 1
+                            except Exception:
+                                st.warning(f"Le fichier {uploaded_photo.name} n'est pas une image valide et a été ignoré.")
+                        conn.commit()
+                        if saved_count:
+                            st.success(f"{saved_count} photo(s) ajoutée(s) à ce groupage.")
+                            st.rerun()
+            current_photos = conn.execute("SELECT * FROM batch_photos WHERE batch_id=? ORDER BY id DESC", (batch['id'],)).fetchall()
+            if current_photos:
+                st.caption(f"{len(current_photos)} photo(s) dans la galerie")
+                for gallery_photo in current_photos:
+                    pc1, pc2 = st.columns([3, 1])
+                    with pc1:
+                        st.image(gallery_photo['image_data'], width=260)
+                        if gallery_photo['caption']:
+                            st.caption(gallery_photo['caption'])
+                    with pc2:
+                        if st.button("🗑️ Supprimer", key=f"delete_batch_photo_{gallery_photo['id']}"):
+                            conn.execute("DELETE FROM batch_photos WHERE id=? AND batch_id=?", (gallery_photo['id'], batch['id']))
+                            conn.commit()
+                            st.rerun()
             regs=conn.execute("SELECT gr.*,u.full_name,u.whatsapp,u.city FROM groupage_registrations gr JOIN users u ON u.id=gr.client_id WHERE gr.batch_id=? ORDER BY gr.id DESC",(batch['id'],)).fetchall()
             st.write(f"**{len(regs)} inscription(s)**")
             for reg in regs:
@@ -898,8 +907,6 @@ Produit : {reg['product_name']} · Quantité : **{reg['quantity']}**
 Détails : {reg['product_details'] or '—'}
 
 Lien : {reg['link'] or '—'}""")
-                if reg['product_photo']:
-                    st.image(reg['product_photo'], caption=f"Photo fournie — {reg['product_name']}", width=300)
             if batch['status']=='Ouvert' and st.button("🔒 Fermer les inscriptions",key=f"close_batch_seller_{batch['id']}"):
                 conn.execute("UPDATE batches SET status='Fermé' WHERE id=? AND seller_id=?",(batch['id'],seller_id)); conn.commit(); st.rerun()
     conn.close()
@@ -1046,35 +1053,19 @@ elif choice == "🔐 Connexion / Inscription":
             ph = st.text_input("Nom d’utilisateur ou numéro WhatsApp")
             pw = st.text_input("Mot de passe", type="password")
             if st.form_submit_button("Se connecter"):
-                identifiant = ph.strip()
                 conn = get_connection()
-                try:
-                    candidates = conn.execute(
-                        "SELECT * FROM users WHERE whatsapp=? OR username=?",
-                        (identifiant, identifiant)
-                    ).fetchall()
-                    # Accepte aussi les anciens numéros saisis avec espaces, + ou tirets.
-                    if not candidates and normalize_phone(identifiant):
-                        candidates = conn.execute("SELECT * FROM users").fetchall()
-                        candidates = [row for row in candidates if normalize_phone(row['whatsapp']) == normalize_phone(identifiant)]
-                    u = next((row for row in candidates if row['password_hash'] == hash_password(pw)), None)
-                except sqlite3.Error as err:
-                    u = None
-                    st.error(f"Erreur de connexion à la base de données : {err}")
-                finally:
-                    conn.close()
+                u = conn.execute("SELECT * FROM users WHERE (whatsapp=? OR username=?) AND password_hash=?", (ph.strip(), ph.strip(), hash_password(pw))).fetchone()
+                conn.close()
                 if u and u['status'] == 'actif':
                     st.session_state.user = dict(u)
                     st.rerun()
                 elif u and u['status'] != 'actif':
-                    st.error("Ce compte est suspendu. Contactez le support.")
+                    st.error("Compte suspendu.")
                 else:
-                    st.error("Identifiant ou mot de passe incorrect. Vérifiez le numéro WhatsApp utilisé lors de l'inscription.")
+                    st.error("Identifiants invalides.")
         with st.expander("Comptes de test"):
             st.write("Administrateur : identifiant `sambafall` | mot de passe `samba2026` (à changer après première connexion).")
     with t2:
-        show_registration_password = st.checkbox("👁 Afficher les mots de passe", key="show_registration_password")
-        registration_password_type = "default" if show_registration_password else "password"
         with st.form("reg_f"):
             name = st.text_input("Prénom et nom *")
             account_role = st.selectbox("Type de compte", ["Client", "Vendeur"], help="Un vendeur peut publier ses produits dans la marketplace.")
@@ -1083,42 +1074,24 @@ elif choice == "🔐 Connexion / Inscription":
             addr = st.text_input("Adresse de livraison (facultatif)")
             email = st.text_input("E-mail (facultatif)")
             comp = st.text_input("Nom de boutique / entreprise (facultatif)")
-            registration_photo = st.file_uploader("Photo de profil (facultatif)", type=["png", "jpg", "jpeg"], help="Ajoutez une photo pour votre profil. Ce champ n’est pas obligatoire.")
-            p1 = st.text_input("Mot de passe *", type=registration_password_type)
-            p2 = st.text_input("Confirmation mot de passe *", type=registration_password_type)
+            p1 = st.text_input("Mot de passe *", type="password")
+            p2 = st.text_input("Confirmation mot de passe *", type="password")
             cgu = st.checkbox("J'accepte les conditions de service *")
             if st.form_submit_button("Créer mon compte"):
                 if not name or not phone or not p1 or p1 != p2 or not cgu:
                     st.error("Vérifiez les champs obligatoires, la confirmation du mot de passe et l'acceptation des conditions.")
                 else:
-                    phone_normalized = normalize_phone(phone)
-                    if len(phone_normalized) < 8:
-                        st.error("Entrez un numéro WhatsApp valide (au moins 8 chiffres).")
-                    else:
-                        conn = get_connection()
-                        try:
-                            existing = conn.execute("SELECT id, whatsapp FROM users").fetchall()
-                            if any(normalize_phone(row['whatsapp']) == phone_normalized for row in existing):
-                                st.error("Ce numéro WhatsApp est déjà associé à un compte. Connectez-vous ou utilisez un autre numéro.")
-                            else:
-                                photo_bytes = registration_photo.getvalue() if registration_photo else None
-                                cur = conn.execute("""INSERT INTO users (role, full_name, whatsapp, city, address, email, company, password_hash, status, created_at, photo_data)
-                                                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'actif', ?, ?)""",
-                                                  ('seller' if account_role == 'Vendeur' else 'client', name.strip(), phone_normalized, city, addr.strip(), email.strip(), comp.strip(), hash_password(p1), datetime.now().strftime("%Y-%m-%d %H:%M"), photo_bytes))
-                                conn.commit()
-                                new_user = conn.execute("SELECT * FROM users WHERE id=?", (cur.lastrowid,)).fetchone()
-                                if new_user:
-                                    st.session_state.user = dict(new_user)
-                                    st.success("Compte créé avec succès ! Vous êtes maintenant connecté.")
-                                    st.rerun()
-                        except sqlite3.IntegrityError as err:
-                            conn.rollback()
-                            st.error(f"Impossible de créer le compte : numéro ou identifiant déjà utilisé. ({err})")
-                        except sqlite3.Error as err:
-                            conn.rollback()
-                            st.error(f"Erreur de base de données lors de l'inscription : {err}")
-                        finally:
-                            conn.close()
+                    conn = get_connection()
+                    try:
+                        conn.execute('''INSERT INTO users (role, full_name, whatsapp, city, address, email, company, password_hash, status, created_at)
+                                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'actif', ?)''',
+                                     ('seller' if account_role == 'Vendeur' else 'client', name.strip(), phone.strip(), city, addr, email, comp, hash_password(p1), datetime.now().strftime("%Y-%m-%d %H:%M")))
+                        conn.commit()
+                        st.success("Compte créé ! Connectez-vous dans l'onglet Connexion.")
+                    except Exception:
+                        st.error("Ce numéro WhatsApp existe déjà.")
+                    finally:
+                        conn.close()
     with t3:
         fp = st.text_input("Numéro WhatsApp du compte")
         st.markdown(f'<a href="{get_whatsapp_link(f"Bonjour SF Groupage, réinitialisation mot de passe pour {fp}")}" target="_blank" class="whatsapp-btn">📲 Contacter le support WhatsApp</a>', unsafe_allow_html=True)
@@ -1400,29 +1373,11 @@ elif st.session_state.user and st.session_state.user['role'] == 'admin':
             ar = c2.date_input("Arrivée estimée")
             ins = st.text_area("Consignes")
             if st.form_submit_button("Créer vague"):
-                code_vague = cd.strip()
-                if not code_vague:
-                    st.error("Veuillez saisir un code ou nom de vague.")
-                else:
-                    # Vérifie d'abord si le code existe déjà (la colonne code est UNIQUE).
-                    vague_existante = conn.execute(
-                        "SELECT id FROM batches WHERE LOWER(TRIM(code)) = LOWER(TRIM(?)) LIMIT 1",
-                        (code_vague,)
-                    ).fetchone()
-                    if vague_existante:
-                        st.warning("Ce code de vague existe déjà. Choisissez un code différent.")
-                    else:
-                        try:
-                            conn.execute(
-                                "INSERT INTO batches (code, mode, open_date, close_date, est_departure, est_arrival, instructions, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'Ouvert')",
-                                (code_vague, md, str(op), str(cl), str(dp), str(ar), ins)
-                            )
-                            conn.commit()
-                            st.success("Vague créée avec succès !")
-                            st.rerun()
-                        except sqlite3.IntegrityError:
-                            conn.rollback()
-                            st.error("Impossible de créer cette vague : ce code existe déjà. Veuillez en choisir un autre.")
+                conn.execute("INSERT INTO batches (code, mode, open_date, close_date, est_departure, est_arrival, instructions, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'Ouvert')",
+                             (cd, md, str(op), str(cl), str(dp), str(ar), ins))
+                conn.commit()
+                st.success("Vague créée !")
+                st.rerun()
         for b in conn.execute("SELECT * FROM batches ORDER BY id DESC").fetchall():
             cnt = conn.execute("SELECT COUNT(*) FROM orders WHERE batch_id=?", (b['id'],)).fetchone()[0]
             st.write(f"- **{b['code']}** ({b['mode']}) | Clôture : {b['close_date']} | Arrivée : {b['est_arrival']} | Commandes : **{cnt}**")
