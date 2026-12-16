@@ -59,7 +59,6 @@ def normalize_whatsapp_phone(phone: str) -> str:
         digits = '221' + digits
     return digits
 
-
 def send_whatsapp_message(phone: str, message: str) -> tuple[bool, str]:
     """Send a WhatsApp notification through Meta WhatsApp Cloud API."""
     if get_setting('wa_notifications_enabled') != '1':
@@ -84,7 +83,6 @@ def send_whatsapp_message(phone: str, message: str) -> tuple[bool, str]:
     except requests.RequestException as exc:
         detail = getattr(getattr(exc, 'response', None), 'text', str(exc))
         return False, f'Échec WhatsApp API : {detail[:350]}'
-
 
 def add_notification(user_id: int, title: str, message: str):
     conn = get_connection()
@@ -339,7 +337,7 @@ def init_db():
         "payment_methods": "Wave (76 866 10 90), Orange Money (76 866 10 90), Virement bancaire, Espèces (Agence Saint-Louis / Relais Dakar)",
         "banner_announcement": "🚀 SF GROUPAGE CHINE – SAINT-LOUIS : Groupage Aérien (~15 jours) & Maritime (~2 mois) ouverts !",
         "faq_text": "**1. Comment fonctionne le groupage ?**\nVous choisissez un produit ouvert à la validation ou vous nous envoyez un lien (1688, Alibaba, Taobao, Pinduoduo...). Nous vérifions, proposons un prix et des conditions, puis vous validez.\n\n**2. Les délais sont-ils garantis ?**\nNon, les délais habituels d'environ 15 jours en aérien et d'environ 2 mois en maritime sont des estimations et peuvent connaître des retards indépendants de notre volonté.\n\n**3. Quand paie-t-on le transport maritime ?**\nLes offres maritimes de SF sont indiquées 'Hors transport' : le fret est calculé séparément et réglé après l'arrivée des marchandises au Sénégal selon les conditions communiquées avant validation.",
-        "cgu_text": "Une demande de produit n'est pas automatiquement une commande confirmée. La commande devient ferme après validation du prix et des conditions par le client, puis confirmation selon le processus de SF Groupage Chine – Saint-Louis. Tout frais supplémentaire est expliqué et validé selon les conditions acceptées."
+        "cgu_text": "Une demande de produit n'est pas automatiquement une commande confirmée. La commande devient ferme après validation du prix et des conditions par le client, puis confirmation selon le processus de SF Groupage Chine – Saint-LOUIS. Tout frais supplémentaire est expliqué et validé selon les conditions acceptées."
     }
 
     for k, v in default_settings.items():
@@ -452,7 +450,6 @@ hr { border-color:#29463B !important; }
 a { color:#BBF7D0 !important; }
 *:focus-visible { outline:2px solid #34D399 !important; outline-offset:2px; }
 /* RESPONSIVE DESIGN: mobile, tablet and desktop */
-/* Tablet: reduce gutters and allow column layouts to wrap naturally */
 @media (max-width: 1024px) {
   .block-container { padding-left:1.25rem !important; padding-right:1.25rem !important; }
   .main-header { padding:1.6rem; border-radius:20px; }
@@ -460,7 +457,6 @@ a { color:#BBF7D0 !important; }
   [data-testid="stHorizontalBlock"] > [data-testid="column"] { min-width:min(260px, 100%) !important; flex:1 1 260px !important; }
   [data-testid="stMetric"] { padding:.85rem !important; }
 }
-/* Phones */
 @media (max-width: 640px) {
   .block-container { padding: .65rem .7rem 1.4rem !important; max-width:100vw !important; }
   .main-header { padding:1rem .95rem !important; border-radius:15px !important; margin-bottom:.75rem !important; }
@@ -476,7 +472,7 @@ a { color:#BBF7D0 !important; }
   [data-testid="stRadio"] > div[role="radiogroup"] { gap:.35rem !important; padding:.45rem !important; }
   [data-testid="stRadio"] label { padding:.45rem .55rem !important; font-size:.88rem !important; }
   .stButton button,.stFormSubmitButton button,[data-testid="stDownloadButton"] button { width:100% !important; min-height:2.85rem !important; white-space:normal !important; }
-  input,textarea,[data-baseweb="select"] > div { font-size:16px !important; } /* prevents iOS zoom */
+  input,textarea,[data-baseweb="select"] > div { font-size:16px !important; }
   [data-testid="stTabs"] [role="tab"] { padding:.45rem .6rem !important; white-space:normal !important; }
   [data-testid="stDataFrame"], [data-testid="stTable"] { max-width:100% !important; overflow-x:auto !important; }
   img,video { max-width:100% !important; height:auto !important; }
@@ -485,19 +481,15 @@ a { color:#BBF7D0 !important; }
   .sf-feature { margin:.25rem .15rem !important; padding:.4rem .65rem !important; font-size:.85rem !important; }
   h1,h2,h3 { overflow-wrap:anywhere; }
 }
-/* Small screens / extra narrow phones */
 @media (max-width: 380px) {
   .block-container { padding-left:.45rem !important; padding-right:.45rem !important; }
   .main-header h1 { font-size:1.22rem !important; }
   [data-testid="stRadio"] label { font-size:.8rem !important; padding:.35rem .4rem !important; }
 }
-/* PREMIUM FINISH — refined surfaces, depth, motion and spacing */
+/* PREMIUM FINISH */
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
-/* Apply premium font to content, but preserve Streamlit's icon font. */
 .stApp, .stApp *:not([data-testid="stIconMaterial"]):not(.material-symbols-rounded):not(.material-icons):not([class*="material-symbols"]):not([class*="material-icons"]) { font-family:'Manrope', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-/* Prevent icon ligatures from rendering as raw text or overlapping button labels. */
 [data-testid="stIconMaterial"], .material-symbols-rounded, .material-icons, [class*="material-symbols"], [class*="material-icons"] { font-family:'Material Symbols Rounded','Material Icons' !important; font-weight:normal !important; font-style:normal !important; letter-spacing:normal !important; text-transform:none !important; line-height:1 !important; white-space:nowrap !important; word-wrap:normal !important; direction:ltr !important; -webkit-font-feature-settings:'liga' !important; font-feature-settings:'liga' !important; }
-/* Hide decorative icons inside form-submit buttons for a clean, stable label. */
 .stFormSubmitButton button [data-testid="stIconMaterial"], .stFormSubmitButton button .material-symbols-rounded, .stFormSubmitButton button .material-icons { display:none !important; }
 .block-container { padding-left:clamp(1rem,3vw,2.6rem) !important; padding-right:clamp(1rem,3vw,2.6rem) !important; }
 .main-header { background:linear-gradient(125deg,rgba(5,15,12,.98),rgba(16,54,40,.96) 58%,rgba(10,100,70,.93)) !important; border-color:rgba(246,211,101,.32) !important; }
@@ -542,12 +534,17 @@ div[data-testid="stMetric"]:after { content:""; position:absolute; top:0; left:0
         margin-bottom: .8rem;
     }
 }
-
 </style>
 """, unsafe_allow_html=True)
 
 if "user" not in st.session_state:
     st.session_state.user = None
+if "selected_groupage_batch_id" not in st.session_state:
+    st.session_state.selected_groupage_batch_id = None
+if "selected_groupage_mode" not in st.session_state:
+    st.session_state.selected_groupage_mode = None
+if "selected_groupage_label" not in st.session_state:
+    st.session_state.selected_groupage_label = None
 
 def get_whatsapp_link(message="Bonjour SF Groupage Chine – Saint-Louis, je souhaite avoir des informations."):
     phone = get_setting("whatsapp").replace(" ", "").replace("+", "")
@@ -600,16 +597,11 @@ if st.session_state.user:
             st.session_state.user = None
             st.rerun()
 
-# Appliquer une navigation demandée AVANT de créer le widget radio.
-# Cela évite StreamlitWidgetAlreadyInstantiatedError lorsqu'un bouton
-# demande un changement de page pendant une exécution.
 if "next_navigation" in st.session_state:
     requested_page = st.session_state.pop("next_navigation")
     if requested_page in menu:
         st.session_state["top_navigation"] = requested_page
 
-# La liste des pages varie selon le rôle : garantir que la valeur mémorisée
-# appartient toujours aux options actuellement disponibles.
 if st.session_state.get("top_navigation") not in menu:
     st.session_state["top_navigation"] = menu[0]
 
@@ -617,7 +609,7 @@ choice = st.radio("Navigation", menu, horizontal=True, label_visibility="collaps
 st.markdown("---")
 st.markdown(f'<a href="{get_whatsapp_link()}" target="_blank" class="whatsapp-btn">💬 Assistance WhatsApp · {whatsapp_num}</a>', unsafe_allow_html=True)
 
-def render_product_card(prod, conn):
+def render_product_card(prod, conn, key_prefix="cat"):
     st.markdown('<div class="card">', unsafe_allow_html=True)
     c1, c2 = st.columns([1, 2.5])
     with c1:
@@ -626,7 +618,7 @@ def render_product_card(prod, conn):
         else:
             st.image("https://cdn-icons-png.flaticon.com/512/679/679821.png", width=120)
     with c2:
-        m_badge = '<span class="badge-air">✈️ AÉRIEN</span>' if prod['mode'] == 'Aerien' else '<span class="badge-sea">🚢 MARITIME</span>'
+        m_badge = '<span class="badge-air">✈️ AÉRIEN</span>' if str(prod['mode'] or '').lower().startswith('aer') else '<span class="badge-sea">🚢 MARITIME</span>'
         t_badge = '<span class="badge-inc">✅ TRANSPORT INCLUS</span>' if prod['transport_included'] == 1 else '<span class="badge-hors">⚠️ HORS TRANSPORT</span>'
         st.markdown(f"#### {prod['title']} &nbsp; {m_badge} &nbsp; {t_badge}", unsafe_allow_html=True)
         st.write(prod['description'])
@@ -642,7 +634,7 @@ def render_product_card(prod, conn):
             if not st.session_state.user:
                 st.warning("Connectez-vous à votre compte client pour valider cette commande.")
             else:
-                with st.form(key=f"form_cmd_{prod['id']}"):
+                with st.form(key=f"form_cmd_{key_prefix}_{prod['id']}"):
                     qty = st.number_input("Quantité", min_value=int(prod['min_qty']), value=int(prod['min_qty']), step=1)
                     variants = st.text_input("Couleur, taille ou variante", placeholder="Ex: Noir, Taille M")
                     total_items = prod['price_fcfa'] * qty
@@ -673,8 +665,98 @@ def render_product_card(prod, conn):
                             st.success(f"🎉 Commande **{ref}** enregistrée !")
     st.markdown('</div>', unsafe_allow_html=True)
 
+def get_products_for_groupage(conn, batch_id=None, groupage_mode=None):
+    """Récupère les produits du catalogue associés à une vague ou à un type/mode de groupage."""
+    if batch_id is not None:
+        direct_prods = conn.execute(
+            "SELECT * FROM products WHERE available=1 AND batch_id=? ORDER BY id DESC",
+            (batch_id,)
+        ).fetchall()
+        if direct_prods:
+            return direct_prods
+        batch_row = conn.execute("SELECT mode FROM batches WHERE id=?", (batch_id,)).fetchone()
+        if batch_row and batch_row['mode']:
+            groupage_mode = batch_row['mode']
+
+    mode_clean = (groupage_mode or "").strip().lower()
+    all_prods = conn.execute("SELECT * FROM products WHERE available=1 ORDER BY id DESC").fetchall()
+    if not mode_clean:
+        return all_prods
+
+    if "mer" in mode_clean or "cbm" in mode_clean:
+        return [p for p in all_prods if "mar" in (p['mode'] or "").strip().lower() or "mer" in (p['mode'] or "").strip().lower()]
+    if "air" in mode_clean or "aér" in mode_clean or "express" in mode_clean or "frette" in mode_clean:
+        return [p for p in all_prods if "aer" in (p['mode'] or "").strip().lower() or "aér" in (p['mode'] or "").strip().lower()]
+
+    return [p for p in all_prods if (p['mode'] or "").strip().lower() == mode_clean]
+
+def get_seller_products_for_mode(conn, groupage_mode=None):
+    """Récupère les produits vendeurs compatibles avec le mode du groupage."""
+    mode_clean = (groupage_mode or "").strip().lower()
+    rows = conn.execute(
+        "SELECT sp.*, u.full_name, u.company, u.whatsapp FROM seller_products sp JOIN users u ON u.id=sp.seller_id WHERE sp.available=1 ORDER BY sp.created_at DESC"
+    ).fetchall()
+    if "mer" in mode_clean or "cbm" in mode_clean:
+        return [r for r in rows if (r['sea_price'] or 0) > 0]
+    if "air" in mode_clean or "aér" in mode_clean or "express" in mode_clean or "frette" in mode_clean:
+        return [r for r in rows if (r['air_price'] or 0) > 0]
+    return rows
+
+def render_groupage_products_section(conn):
+    """Affiche les produits sujets au groupage sélectionné dès qu'un groupage est cliqué."""
+    batch_id = st.session_state.selected_groupage_batch_id
+    mode_sel = st.session_state.selected_groupage_mode
+    label_sel = st.session_state.selected_groupage_label
+
+    if batch_id is None and not mode_sel:
+        return
+
+    st.markdown("---")
+    hdr_left, hdr_right = st.columns([4, 1])
+    with hdr_left:
+        st.markdown(f"## 🛍️ Produits sujets au groupage : {label_sel or mode_sel}")
+    with hdr_right:
+        if st.button("✖ Fermer la sélection", key="clear_groupage_selection", use_container_width=True):
+            st.session_state.selected_groupage_batch_id = None
+            st.session_state.selected_groupage_mode = None
+            st.session_state.selected_groupage_label = None
+            st.rerun()
+
+    matched_products = get_products_for_groupage(conn, batch_id=batch_id, groupage_mode=mode_sel)
+    matched_seller_products = get_seller_products_for_mode(conn, groupage_mode=mode_sel)
+
+    if matched_products:
+        st.success(f"{len(matched_products)} produit(s) du catalogue disponible(s) pour ce groupage.")
+        for prod in matched_products:
+            render_product_card(prod, conn, key_prefix=f"grp_{batch_id or 'mode'}")
+    else:
+        st.info("Aucun produit catalogue n'est encore rattaché directement à ce groupage pour le moment.")
+
+    if matched_seller_products:
+        st.markdown("### 🛒 Produits vendeurs compatibles avec ce groupage")
+        is_sea = ("mer" in (mode_sel or "").lower() or "cbm" in (mode_sel or "").lower())
+        for item in matched_seller_products:
+            with st.container(border=True):
+                c1, c2 = st.columns([1, 2.5])
+                with c1:
+                    if item['image_data']:
+                        st.image(item['image_data'], use_container_width=True)
+                    else:
+                        st.markdown("<div style='height:150px;display:flex;align-items:center;justify-content:center;background:#14251F;border-radius:12px'>📦 Image non fournie</div>", unsafe_allow_html=True)
+                with c2:
+                    st.subheader(item['title'])
+                    st.write(item['description'] or "")
+                    st.caption("Caractéristiques : " + (item['characteristics'] or "Non précisées"))
+                    shown_price = item['sea_price'] if is_sea else item['air_price']
+                    shown_label = "Prix groupage maritime" if is_sea else "Prix groupage aérien"
+                    st.metric(shown_label, f"{shown_price:,.0f} FCFA")
+                    st.caption(f"Vendeur : {item['company'] or item['full_name']}")
+                    msg = f"Bonjour, je suis intéressé par le produit '{item['title']}' pour le groupage {label_sel or mode_sel} ({shown_price:,.0f} FCFA)."
+                    wa_url = f"https://wa.me/{normalize_whatsapp_phone(item['whatsapp'])}?text={urllib.parse.quote(msg)}"
+                    st.markdown(f'<a href="{wa_url}" target="_blank" class="whatsapp-btn">💬 Commander / Contacter le vendeur</a>', unsafe_allow_html=True)
+
 def render_batch_registration(batch, conn):
-    """Détails d'un groupage et inscription client authentifié."""
+    """Détails d'un groupage, accès aux produits associés et inscription client authentifié."""
     with st.container(border=True):
         st.subheader(f"📦 {batch['code']} — {batch['mode']}")
         tariff = batch['tariff'] if 'tariff' in batch.keys() else 0
@@ -688,7 +770,15 @@ def render_batch_registration(batch, conn):
         if batch['instructions']:
             st.write(batch['instructions'])
         registered = conn.execute("SELECT COUNT(*) FROM groupage_registrations WHERE batch_id=?", (batch['id'],)).fetchone()[0]
-        st.caption(f"{registered} inscription(s) reçue(s)")
+        linked_count = len(get_products_for_groupage(conn, batch_id=batch['id'], groupage_mode=batch['mode']))
+        st.caption(f"{registered} inscription(s) reçue(s) · {linked_count} produit(s) associé(s)")
+
+        if st.button(f"🛍️ Voir les produits de ce groupage ({batch['code']})", key=f"open_prods_batch_{batch['id']}", type="primary", use_container_width=True):
+            st.session_state.selected_groupage_batch_id = batch['id']
+            st.session_state.selected_groupage_mode = batch['mode']
+            st.session_state.selected_groupage_label = f"{batch['code']} ({batch['mode']})"
+            st.rerun()
+
         if batch['status'] != 'Ouvert':
             st.warning("Les inscriptions à ce groupage sont fermées.")
         elif not st.session_state.user or st.session_state.user.get('role') != 'client':
@@ -732,8 +822,20 @@ if choice in ["🏠 Accueil", "🏠 Accueil Vitrine", "🏠 Aperçu Site Public"
     a, m = st.columns(2)
     with a:
         st.markdown(f'<div class="card"><h3>✈️ Groupage Aérien</h3><p><strong>Délai indicatif :</strong> {get_setting("air_delay")}</p><p>{get_setting("air_rate_info")}</p></div>', unsafe_allow_html=True)
+        if st.button("✈️ Voir les produits du Groupage Aérien", key="home_go_air", use_container_width=True):
+            st.session_state.selected_groupage_batch_id = None
+            st.session_state.selected_groupage_mode = "Groupage aérien"
+            st.session_state.selected_groupage_label = "Groupage Aérien"
+            st.session_state["next_navigation"] = "📦 Groupage"
+            st.rerun()
     with m:
         st.markdown(f'<div class="card"><h3>🚢 Groupage Maritime</h3><p><strong>Délai indicatif :</strong> {get_setting("sea_delay")}</p><p>{get_setting("sea_rate_info")}</p></div>', unsafe_allow_html=True)
+        if st.button("🚢 Voir les produits du Groupage Maritime", key="home_go_sea", use_container_width=True):
+            st.session_state.selected_groupage_batch_id = None
+            st.session_state.selected_groupage_mode = "Groupage maritime CBM"
+            st.session_state.selected_groupage_label = "Groupage Maritime"
+            st.session_state["next_navigation"] = "📦 Groupage"
+            st.rerun()
 
     st.subheader("🔄 Étapes de fonctionnement")
     s1, s2, s3, s4 = st.columns(4)
@@ -746,20 +848,20 @@ if choice in ["🏠 Accueil", "🏠 Accueil Vitrine", "🏠 Aperçu Site Public"
     conn = get_connection()
     prods = conn.execute("SELECT * FROM products WHERE available = 1 ORDER BY id DESC LIMIT 4").fetchall()
     for p in prods:
-        render_product_card(p, conn)
+        render_product_card(p, conn, key_prefix="home")
     conn.close()
 
 elif choice == "📦 Groupage":
     st.header("📦 Nos 4 types de groupages")
-    st.write("Choisissez la formule adaptée à votre marchandise. Tous les groupages ouverts sont affichés dès votre arrivée dans cette section.")
+    st.write("Cliquez sur un groupage ou une formule (par exemple **Groupage Aérien**) pour accéder directement aux produits qui y sont soumis.")
     conn = get_connection()
 
-    # Afficher tous les groupages ouverts en un seul endroit, indépendamment
-    # du type choisi ou d'une éventuelle différence d'écriture dans le mode.
+    render_groupage_products_section(conn)
+
     open_batches = conn.execute("SELECT * FROM batches WHERE LOWER(TRIM(status))='ouvert' ORDER BY id DESC").fetchall()
     st.markdown("## 🚀 Groupages actuellement ouverts")
     if open_batches:
-        st.success(f"{len(open_batches)} groupage(s) ouvert(s) — inscriptions disponibles")
+        st.success(f"{len(open_batches)} groupage(s) ouvert(s) — inscriptions et produits disponibles")
         for batch in open_batches:
             render_batch_registration(batch, conn)
     else:
@@ -772,8 +874,6 @@ elif choice == "📦 Groupage":
         {"mode":"Groupage maritime CBM", "title":"Groupage Maritime", "emoji":"🚢", "rate":"190 000 FCFA / CBM", "delay":"Délai selon départ", "image":"https://images.unsplash.com/photo-1725100609222-86a51bee3c3a?auto=format&fit=crop&fm=jpg&q=80&w=900", "desc":"Idéal pour les volumes et marchandises plus importantes."},
         {"mode":"Groupage aérien", "title":"Groupage Aérien", "emoji":"✈️", "rate":"Tarif défini par le vendeur", "delay":"Délai communiqué à l'ouverture", "image":"https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=900&q=80", "desc":"Une formule aérienne avec prix et délai précisés par le vendeur."},
     ]
-    for row in st.columns(2):
-        pass
     for idx in range(0, len(groupage_types), 2):
         cols = st.columns(2)
         for col, info in zip(cols, groupage_types[idx:idx+2]):
@@ -789,10 +889,16 @@ elif choice == "📦 Groupage":
                     st.markdown(f"**Tarif :** {info['rate']}  \n**Délai indicatif :** {info['delay']}")
                     st.caption(info["desc"])
                     matching_batches = [b for b in open_batches if (b['mode'] or '').strip().lower() == info['mode'].strip().lower()]
+                    prod_count = len(get_products_for_groupage(conn, groupage_mode=info["mode"]))
                     if matching_batches:
-                        st.caption(f"{len(matching_batches)} groupage(s) ouvert(s) de cette formule — affichés dans la liste au-dessus.")
+                        st.caption(f"{len(matching_batches)} groupage(s) ouvert(s) · {prod_count} produit(s) disponible(s)")
                     else:
-                        st.caption("Aucun groupage ouvert de cette formule pour l'instant.")
+                        st.caption(f"Aucun groupage ouvert de cette formule · {prod_count} produit(s) disponible(s)")
+                    if st.button(f"🛍️ Accéder aux produits — {info['title']}", key=f"btn_grp_type_{idx}_{info['mode']}", use_container_width=True):
+                        st.session_state.selected_groupage_batch_id = None
+                        st.session_state.selected_groupage_mode = info["mode"]
+                        st.session_state.selected_groupage_label = f"{info['emoji']} {info['title']}"
+                        st.rerun()
     conn.close()
 
 elif choice == "🛍️ Catalogue à valider":
@@ -801,7 +907,7 @@ elif choice == "🛍️ Catalogue à valider":
     conn = get_connection()
     q = "SELECT * FROM products WHERE available=1" + (f" AND mode='{mode_f}'" if mode_f != "Tous" else "") + " ORDER BY id DESC"
     for p in conn.execute(q).fetchall():
-        render_product_card(p, conn)
+        render_product_card(p, conn, key_prefix="cat_page")
     conn.close()
 
 elif choice == "🚢 Mes Groupages" and st.session_state.user and st.session_state.user['role'] == 'seller':
@@ -1018,7 +1124,6 @@ elif choice == "💰 Tarifs & Calculateur":
     st.caption("Le maritime est facturé selon le volume occupé, et non le poids. Délai à confirmer selon départ et acheminement.")
     st.info("À retenir : prix des marchandises, frais de service et transport sont distincts. Cette estimation ne constitue pas un devis ferme. Transmettez les liens/photos, quantités et mode d’expédition pour obtenir une estimation confirmée.")
     if st.button("📝 Soumettre une demande avec ces tarifs", use_container_width=True):
-        # La demande est appliquée au prochain rerun, avant la création du radio.
         st.session_state["next_navigation"] = "📝 Soumettre un produit"
         st.rerun()
 
@@ -1053,7 +1158,6 @@ elif choice == "🔐 Connexion / Inscription":
                         "SELECT * FROM users WHERE whatsapp=? OR username=?",
                         (identifiant, identifiant)
                     ).fetchall()
-                    # Accepte aussi les anciens numéros saisis avec espaces, + ou tirets.
                     if not candidates and normalize_phone(identifiant):
                         candidates = conn.execute("SELECT * FROM users").fetchall()
                         candidates = [row for row in candidates if normalize_phone(row['whatsapp']) == normalize_phone(identifiant)]
@@ -1355,6 +1459,10 @@ elif st.session_state.user and st.session_state.user['role'] == 'admin':
 
     elif choice == "🛍️ Admin : Catalogue Produits":
         st.header("🛍️ Catalogue Produits")
+        batches_list = conn.execute("SELECT id, code, mode FROM batches ORDER BY id DESC").fetchall()
+        batch_options = {0: "Aucune vague spécifique"}
+        for b in batches_list:
+            batch_options[b['id']] = f"{b['code']} ({b['mode']})"
         with st.form("ap_f"):
             c1, c2 = st.columns(2)
             tt = c1.text_input("Titre *")
@@ -1362,6 +1470,7 @@ elif st.session_state.user and st.session_state.user['role'] == 'admin':
             sp = c1.text_input("Caractéristiques")
             pr = c1.number_input("Prix (FCFA) *", min_value=100, step=500)
             mq = c1.number_input("Quantité min.", min_value=1, value=1)
+            sel_batch = c1.selectbox("Vague de groupage associée", list(batch_options.keys()), format_func=lambda x: batch_options[x])
             md = c2.selectbox("Mode", ["Aerien", "Maritime"])
             wg = c2.number_input("Poids estimé (kg)", min_value=0.0, step=0.1)
             ti = c2.checkbox("Transport inclus ?")
@@ -1370,9 +1479,9 @@ elif st.session_state.user and st.session_state.user['role'] == 'admin':
             dy = c2.text_input("Délai estimé", value="Environ 15 jours" if md == "Aerien" else "Environ 2 mois")
             im = c2.file_uploader("Photo", type=["png", "jpg", "jpeg"])
             if st.form_submit_button("Ajouter le produit"):
-                conn.execute('''INSERT INTO products (title, description, specs, price_fcfa, min_qty, est_weight_kg, mode, transport_included, transport_details, deadline, est_delay, available, image_data)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)''',
-                             (tt, ds, sp, pr, mq, wg, md, int(ti), td, str(dl), dy, im.read() if im else None))
+                conn.execute('''INSERT INTO products (title, description, specs, price_fcfa, min_qty, est_weight_kg, mode, transport_included, transport_details, deadline, est_delay, available, image_data, batch_id)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)''',
+                             (tt, ds, sp, pr, mq, wg, md, int(ti), td, str(dl), dy, im.read() if im else None, sel_batch if sel_batch != 0 else None))
                 conn.commit()
                 st.success("Produit ajouté !")
                 st.rerun()
@@ -1404,7 +1513,6 @@ elif st.session_state.user and st.session_state.user['role'] == 'admin':
                 if not code_vague:
                     st.error("Veuillez saisir un code ou nom de vague.")
                 else:
-                    # Vérifie d'abord si le code existe déjà (la colonne code est UNIQUE).
                     vague_existante = conn.execute(
                         "SELECT id FROM batches WHERE LOWER(TRIM(code)) = LOWER(TRIM(?)) LIMIT 1",
                         (code_vague,)
@@ -1466,8 +1574,6 @@ elif st.session_state.user and st.session_state.user['role'] == 'admin':
         for p in conn.execute("SELECT p.*, u.full_name, o.ref as oref FROM payments p JOIN users u ON p.user_id=u.id JOIN orders o ON p.order_id=o.id ORDER BY p.id DESC").fetchall():
             with st.expander(f"{p['ref']} | {p['full_name']} — {p['amount']:,.0f} FCFA ({p['method']}) [{p['status']}]"):
                 if p['proof_data']:
-                    # Les justificatifs peuvent être des images ou des PDF.
-                    # Afficher les images et proposer le téléchargement des PDF.
                     if p['proof_data'].startswith(b"%PDF"):
                         st.download_button(
                             "📄 Télécharger le justificatif PDF",
@@ -1589,6 +1695,3 @@ st.markdown(f"""
     <p style="font-size:.82rem;opacity:.85;">Qualité · Confiance · Transparence · Satisfaction</p>
 </div>
 """, unsafe_allow_html=True)
-
-
-
