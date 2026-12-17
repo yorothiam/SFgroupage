@@ -334,7 +334,7 @@ def init_db():
         "payment_methods": "Wave (76 866 10 90), Orange Money (76 866 10 90), Virement bancaire, Espèces (Agence Saint-Louis / Relais Dakar)",
         "banner_announcement": "🚀 SF GROUPAGE CHINE – SAINT-LOUIS : Groupage Aérien (~15 jours) & Maritime (~2 mois) ouverts !",
         "faq_text": "**1. Comment fonctionne le groupage ?**\nVous choisissez un produit ouvert à la validation ou vous nous envoyez un lien (1688, Alibaba, Taobao, Pinduoduo...). Nous vérifions, proposons un prix et des conditions, puis vous validez.\n\n**2. Les délais sont-ils garantis ?**\nNon, les délais habituels d'environ 15 jours en aérien et d'environ 2 mois en maritime sont des estimations et peuvent connaître des retards indépendants de notre volonté.\n\n**3. Quand paie-t-on le transport maritime ?**\nLes offres maritimes de SF sont indiquées 'Hors transport' : le fret est calculé séparément et réglé après l'arrivée des marchandises au Sénégal selon les conditions communiquées avant validation.",
-        "cgu_text": "Une demande de produit n'est pas automatiquement une commande confirmée. La commande devient ferme après validation du prix et des conditions par le client, puis confirmation selon le processus de SF Groupage Chine – Saint-LOUIS. Tout frais supplémentaire est expliqué et validé selon les conditions acceptées."
+        "cgu_text": "Une demande de produit n'est pas automatiquement une commande confirmée. La commande devient ferme après validation du prix et des conditions par le client, puis confirmation selon le processus de SF Groupage Chine – Saint-Louis. Tout frais supplémentaire est expliqué et validé selon les conditions acceptées."
     }
 
     for k, v in default_settings.items():
@@ -519,11 +519,49 @@ div[data-testid="stMetric"]:after { content:""; position:absolute; top:0; left:0
     object-fit: cover;
     object-position: center;
 }
+
+/* GRILLE PRODUITS VENDEUR DANS GROUPAGE OUVERT — 4 PAR LIGNE, TAILLE UNIFORME */
+.batch-seller-img-wrap {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 12px;
+    margin-bottom: .65rem;
+    background: #0F211A;
+    border: 1px solid rgba(167,243,208,.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.batch-seller-img-wrap img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+.batch-seller-desc {
+    color: #DCEBE3;
+    font-size: .88rem;
+    line-height: 1.38;
+    min-height: 2.75rem;
+    margin-bottom: .45rem;
+}
+.batch-cart-box {
+    background: linear-gradient(145deg, #132820, #0B1713);
+    border: 1px solid rgba(246, 211, 101, 0.35);
+    border-radius: 16px;
+    padding: 1rem 1.2rem;
+    margin: 1rem 0 1.25rem;
+}
 @media (max-width: 640px) {
     .groupage-image-wrap {
         aspect-ratio: 16 / 9;
         border-radius: 12px;
         margin-bottom: .8rem;
+    }
+    .batch-seller-img-wrap {
+        aspect-ratio: 4 / 3;
     }
 }
 </style>
@@ -537,6 +575,8 @@ if "grp_step_type_title" not in st.session_state:
     st.session_state.grp_step_type_title = None
 if "grp_step_batch_id" not in st.session_state:
     st.session_state.grp_step_batch_id = None
+if "batch_carts" not in st.session_state:
+    st.session_state.batch_carts = {}
 
 def get_whatsapp_link(message="Bonjour SF Groupage Chine – Saint-Louis, je souhaite avoir des informations."):
     phone = get_setting("whatsapp").replace(" ", "").replace("+", "")
@@ -601,6 +641,46 @@ choice = st.radio("Navigation", menu, horizontal=True, label_visibility="collaps
 st.markdown("---")
 st.markdown(f'<a href="{get_whatsapp_link()}" target="_blank" class="whatsapp-btn">💬 Assistance WhatsApp · {whatsapp_num}</a>', unsafe_allow_html=True)
 
+def _get_batch_cart(batch_id: int) -> dict:
+    """Retourne le panier de sélection associé à un groupage précis."""
+    key = str(batch_id)
+    if key not in st.session_state.batch_carts:
+        st.session_state.batch_carts[key] = {}
+    return st.session_state.batch_carts[key]
+
+def _add_to_batch_cart(batch_id: int, item_key: str, title: str, unit_price: float, qty: int, details: str, source_type: str, source_id: int, mode: str, transport_included: int):
+    cart = _get_batch_cart(batch_id)
+    qty_int = max(1, int(qty))
+    if item_key in cart:
+        cart[item_key]["qty"] += qty_int
+        if details.strip():
+            cart[item_key]["details"] = details.strip()
+    else:
+        cart[item_key] = {
+            "key": item_key,
+            "title": title,
+            "unit_price": float(unit_price or 0.0),
+            "qty": qty_int,
+            "details": details.strip(),
+            "source_type": source_type,
+            "source_id": source_id,
+            "mode": mode,
+            "transport_included": int(transport_included or 0),
+        }
+
+def _image_bytes_to_data_uri(img_bytes) -> str:
+    """Convertit des octets image en data URI pour un rendu HTML uniforme."""
+    import base64
+    if not img_bytes:
+        return "https://cdn-icons-png.flaticon.com/512/679/679821.png"
+    mime = "image/jpeg"
+    if img_bytes.startswith(b"\x89PNG"):
+        mime = "image/png"
+    elif img_bytes.startswith(b"RIFF") and b"WEBP" in img_bytes[:16]:
+        mime = "image/webp"
+    b64 = base64.b64encode(img_bytes).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
 def render_product_card(prod, conn, key_prefix="cat", forced_batch_id=None):
     st.markdown('<div class="card">', unsafe_allow_html=True)
     c1, c2 = st.columns([1, 2.5])
@@ -658,6 +738,144 @@ def render_product_card(prod, conn, key_prefix="cat", forced_batch_id=None):
                             st.success(f"🎉 Commande **{ref}** enregistrée !")
     st.markdown('</div>', unsafe_allow_html=True)
 
+def render_batch_seller_products_grid(batch, seller_products, conn):
+    """Affiche horizontalement 4 produits vendeur par ligne avec image uniforme, description et ajout au panier du groupage."""
+    is_sea = ("mer" in (batch['mode'] or "").lower() or "cbm" in (batch['mode'] or "").lower() or "mar" in (batch['mode'] or "").lower())
+    price_col = "sea_price" if is_sea else "air_price"
+    price_label = "Prix maritime" if is_sea else "Prix aérien"
+
+    for row_idx in range(0, len(seller_products), 4):
+        row_items = seller_products[row_idx:row_idx + 4]
+        cols = st.columns(4)
+        for col_idx, item in enumerate(row_items):
+            with cols[col_idx]:
+                with st.container(border=True):
+                    img_src = _image_bytes_to_data_uri(item['image_data'])
+                    st.markdown(
+                        f'<div class="batch-seller-img-wrap">'
+                        f'<img src="{img_src}" alt="{item["title"]}">'
+                        f'</div>',
+                        unsafe_allow_html=True
+                    )
+                    st.markdown(f"**{item['title']}**")
+                    short_desc = (item['description'] or "Aucune description fournie.").strip()
+                    if len(short_desc) > 105:
+                        short_desc = short_desc[:102].rstrip() + "..."
+                    st.markdown(f'<div class="batch-seller-desc">{short_desc}</div>', unsafe_allow_html=True)
+                    if item['characteristics']:
+                        st.caption(f"Specs : {item['characteristics']}")
+                    unit_price = float(item[price_col] or 0.0)
+                    st.markdown(f"**{price_label} :** {unit_price:,.0f} FCFA")
+                    st.caption(f"Vendeur : {item['company'] or item['full_name']}")
+
+                    qty_val = st.number_input(
+                        "Qté",
+                        min_value=1,
+                        value=1,
+                        step=1,
+                        key=f"b_{batch['id']}_sp_qty_{item['id']}"
+                    )
+                    var_val = st.text_input(
+                        "Variante (option)",
+                        placeholder="Taille / couleur",
+                        key=f"b_{batch['id']}_sp_var_{item['id']}"
+                    )
+                    if st.button("🛒 Ajouter au panier", key=f"b_{batch['id']}_sp_add_{item['id']}", use_container_width=True):
+                        if not st.session_state.user or st.session_state.user.get('role') != 'client':
+                            st.warning("Connectez-vous avec un compte client pour ajouter au panier.")
+                        else:
+                            _add_to_batch_cart(
+                                batch_id=batch['id'],
+                                item_key=f"seller_{item['id']}",
+                                title=item['title'],
+                                unit_price=unit_price,
+                                qty=int(qty_val),
+                                details=var_val,
+                                source_type="vendeur",
+                                source_id=item['id'],
+                                mode=batch['mode'],
+                                transport_included=0
+                            )
+                            st.success(f"Ajouté au panier : {item['title']} (x{int(qty_val)})")
+                            st.rerun()
+
+def render_batch_cart_and_registration(batch, conn):
+    """Affiche le panier du client dans ce groupage et finalise l'inscription avec les produits sélectionnés."""
+    if batch['status'] != 'Ouvert':
+        st.warning("Les inscriptions à ce groupage sont fermées.")
+        return
+
+    if not st.session_state.user or st.session_state.user.get('role') != 'client':
+        st.info("Créez un compte client ou connectez-vous pour remplir votre panier et vous inscrire à ce groupage.")
+        return
+
+    client_id = st.session_state.user['id']
+    cart = _get_batch_cart(batch['id'])
+
+    st.markdown('<div class="batch-cart-box">', unsafe_allow_html=True)
+    st.markdown(f"### 🛒 Mon panier — Groupage {batch['code']}")
+
+    if not cart:
+        st.info("Votre panier est vide pour ce groupage. Sélectionnez un ou plusieurs produits ci-dessus avant de vous inscrire.")
+    else:
+        total_articles = 0.0
+        total_qty = 0
+        for item_key, entry in list(cart.items()):
+            line_total = entry["unit_price"] * entry["qty"]
+            total_articles += line_total
+            total_qty += entry["qty"]
+            c1, c2, c3, c4 = st.columns([3, 1.2, 1.5, 0.8])
+            c1.markdown(f"**{entry['title']}**  \n<small>{entry['details'] or 'Standard'}</small>", unsafe_allow_html=True)
+            new_q = c2.number_input("Qté", min_value=1, value=int(entry["qty"]), step=1, key=f"cart_q_{batch['id']}_{item_key}", label_visibility="collapsed")
+            if int(new_q) != int(entry["qty"]):
+                cart[item_key]["qty"] = int(new_q)
+                st.rerun()
+            c3.write(f"**{line_total:,.0f} FCFA**")
+            if c4.button("🗑️", key=f"cart_del_{batch['id']}_{item_key}", help="Retirer du panier"):
+                del cart[item_key]
+                st.rerun()
+
+        st.markdown(f"**Total articles sélectionnés ({total_qty} article(s)) :** **{total_articles:,.0f} FCFA**")
+
+        with st.form(f"finalize_batch_cart_{batch['id']}"):
+            extra_notes = st.text_area("Instructions ou précisions pour cette inscription (facultatif)", placeholder="Adresse de livraison, remarques sur les variantes…")
+            confirm_reg = st.checkbox("Je confirme ma sélection de produits et mon inscription à ce groupage.")
+            submitted = st.form_submit_button("✅ Valider mon panier et m'inscrire au groupage", type="primary", use_container_width=True)
+            if submitted:
+                if not confirm_reg:
+                    st.error("Veuillez cocher la case de confirmation avant de valider.")
+                else:
+                    now = datetime.now().strftime("%Y-%m-%d %H:%M")
+                    created_refs = []
+                    cur = conn.cursor()
+                    for entry in cart.values():
+                        ref = generate_ref("GRP")
+                        created_refs.append(ref)
+                        combined_details = entry["details"]
+                        if extra_notes.strip():
+                            combined_details = f"{combined_details} | Note : {extra_notes.strip()}" if combined_details else f"Note : {extra_notes.strip()}"
+                        cur.execute(
+                            "INSERT INTO groupage_registrations (ref, batch_id, client_id, product_name, quantity, product_details, link, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            (ref, batch['id'], client_id, entry["title"], int(entry["qty"]), combined_details, "", now)
+                        )
+                        if entry["unit_price"] > 0:
+                            cmd_ref = generate_ref("CMD")
+                            line_amt = entry["unit_price"] * int(entry["qty"])
+                            cur.execute(
+                                '''INSERT INTO orders (ref, user_id, source_type, source_id, product_title, quantity, variants, mode, batch_id, items_price, transport_fee, total_amount, transport_included, status, created_at)
+                                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'Commande validée', ?)''',
+                                (cmd_ref, client_id, entry["source_type"], entry["source_id"], entry["title"], int(entry["qty"]), entry["details"], batch['mode'], batch['id'], line_amt, line_amt, entry["transport_included"], now)
+                            )
+                            oid = cur.lastrowid
+                            log_order_event(oid, "Commande validée", f"Ajouté via panier groupage {batch['code']} ({ref}).", st.session_state.user['full_name'])
+                    conn.commit()
+                    add_notification(client_id, f"Inscription groupage {batch['code']}", f"Votre inscription ({', '.join(created_refs)}) est enregistrée.")
+                    st.session_state.batch_carts[str(batch['id'])] = {}
+                    st.success(f"🎉 Inscription enregistrée avec succès ! Référence(s) : **{', '.join(created_refs)}**")
+                    st.rerun()
+
+    st.markdown('</div>', unsafe_allow_html=True)
+
 def _mode_matches(batch_mode: str, selected_type_mode: str) -> bool:
     """Vérifie si une vague correspond au type de groupage choisi."""
     b_low = (batch_mode or "").strip().lower()
@@ -708,36 +926,6 @@ def get_seller_products_for_batch(conn, batch_row):
     if "air" in b_low or "aér" in b_low or "express" in b_low or "frette" in b_low:
         return [r for r in rows if (r['air_price'] or 0) > 0]
     return rows
-
-def render_batch_registration_form(batch, conn):
-    """Formulaire d'inscription client à un groupage ouvert."""
-    if batch['status'] != 'Ouvert':
-        st.warning("Les inscriptions à ce groupage sont fermées.")
-    elif not st.session_state.user or st.session_state.user.get('role') != 'client':
-        st.info("Créez un compte client ou connectez-vous pour vous inscrire à ce groupage.")
-    else:
-        client_id = st.session_state.user['id']
-        prior = conn.execute("SELECT id FROM groupage_registrations WHERE batch_id=? AND client_id=?", (batch['id'], client_id)).fetchone()
-        with st.form(f"join_batch_{batch['id']}"):
-            product = st.text_input("Produit souhaité *", placeholder="Nom / référence du produit")
-            qty = st.number_input("Quantité souhaitée *", min_value=1, value=1, step=1)
-            details = st.text_area("Caractéristiques / variantes", placeholder="Couleur, taille, modèle, dimensions…")
-            link = st.text_input("Lien du produit (facultatif)", placeholder="Lien Alibaba, 1688, Taobao…")
-            product_photo = st.file_uploader("📷 Photo du colis / produit (facultatif)", type=["jpg", "jpeg", "png", "webp"], key=f"batch_photo_{batch['id']}")
-            submit = st.form_submit_button("🙋 M'inscrire à ce groupage", use_container_width=True)
-            if submit:
-                if not product.strip():
-                    st.error("Indiquez le produit souhaité.")
-                elif prior:
-                    st.warning("Vous êtes déjà inscrit à ce groupage. Contactez le vendeur pour modifier votre inscription.")
-                else:
-                    ref = generate_ref("GRP")
-                    now = datetime.now().strftime("%Y-%m-%d %H:%M")
-                    photo_bytes = product_photo.getvalue() if product_photo is not None else None
-                    conn.execute("INSERT INTO groupage_registrations (ref,batch_id,client_id,product_name,quantity,product_details,link,created_at,product_photo) VALUES (?,?,?,?,?,?,?,?,?)", (ref, batch['id'], client_id, product.strip(), int(qty), details.strip(), link.strip(), now, photo_bytes))
-                    conn.commit()
-                    st.success(f"Inscription enregistrée ! Référence : {ref}")
-                    st.rerun()
 
 # ==========================================
 # PAGES PUBLIQUES
@@ -796,7 +984,7 @@ elif choice == "📦 Groupage":
     selected_type_title = st.session_state.grp_step_type_title
     selected_batch_id = st.session_state.grp_step_batch_id
 
-    # ÉTAPE 1 : Le client choisit et entre dans l'un des types de groupage
+    # ÉTAPE 1 : Choisir un type de groupage
     if not selected_type_mode:
         st.header("📦 Étape 1 — Choisissez un type de groupage")
         st.write("Cliquez sur le type de groupage souhaité (par exemple **Groupage Aérien**) pour voir les groupages ouverts.")
@@ -822,7 +1010,7 @@ elif choice == "📦 Groupage":
                             st.session_state.grp_step_batch_id = None
                             st.rerun()
 
-    # ÉTAPE 2 : Le client voit les groupages ouverts du type choisi et clique sur l'un d'eux
+    # ÉTAPE 2 : Voir les groupages ouverts du type choisi
     elif selected_batch_id is None:
         top_nav_l, top_nav_r = st.columns([3, 1])
         with top_nav_l:
@@ -856,14 +1044,14 @@ elif choice == "📦 Groupage":
                     st.write(f"**Clôture :** {batch['close_date']} · **Départ estimé :** {batch['est_departure']} · **Arrivée estimée :** {batch['est_arrival']}")
                     if batch['instructions']:
                         st.write(batch['instructions'])
-                    prod_cnt = len(get_products_for_batch(conn, batch))
+                    prod_cnt = len(get_products_for_batch(conn, batch)) + len(get_seller_products_for_batch(conn, batch))
                     reg_cnt = conn.execute("SELECT COUNT(*) FROM groupage_registrations WHERE batch_id=?", (batch['id'],)).fetchone()[0]
                     st.caption(f"🛍️ {prod_cnt} produit(s) disponible(s) · 🙋 {reg_cnt} inscription(s)")
                     if st.button(f"👉 Ouvrir le groupage {batch['code']} et voir les produits", key=f"open_batch_step3_{batch['id']}", type="primary", use_container_width=True):
                         st.session_state.grp_step_batch_id = batch['id']
                         st.rerun()
 
-    # ÉTAPE 3 : À l'intérieur du groupage ouvert cliqué -> produits (images, caractéristiques, prix, etc.)
+    # ÉTAPE 3 : À l'intérieur du groupage ouvert cliqué -> produits vendeur en grille 4/ligne + panier + inscription
     else:
         batch = conn.execute("SELECT * FROM batches WHERE id=?", (selected_batch_id,)).fetchone()
         if not batch:
@@ -891,41 +1079,22 @@ elif choice == "📦 Groupage":
             if batch['instructions']:
                 st.write(batch['instructions'])
 
-        st.markdown("### 📦 Produits disponibles dans ce groupage")
-        batch_products = get_products_for_batch(conn, batch)
         batch_seller_products = get_seller_products_for_batch(conn, batch)
-
-        if batch_products:
-            for prod in batch_products:
-                render_product_card(prod, conn, key_prefix=f"b_{batch['id']}", forced_batch_id=batch['id'])
-        else:
-            st.info("Aucun produit catalogue n'est encore associé à ce groupage.")
+        batch_products = get_products_for_batch(conn, batch)
 
         if batch_seller_products:
-            st.markdown("### 🛒 Produits vendeurs proposés pour ce groupage")
-            is_sea = ("mer" in (batch['mode'] or "").lower() or "cbm" in (batch['mode'] or "").lower() or "mar" in (batch['mode'] or "").lower())
-            for item in batch_seller_products:
-                with st.container(border=True):
-                    c1, c2 = st.columns([1, 2.5])
-                    with c1:
-                        if item['image_data']:
-                            st.image(item['image_data'], use_container_width=True)
-                        else:
-                            st.markdown("<div style='height:150px;display:flex;align-items:center;justify-content:center;background:#14251F;border-radius:12px'>📦 Image non fournie</div>", unsafe_allow_html=True)
-                    with c2:
-                        st.subheader(item['title'])
-                        st.write(item['description'] or "")
-                        st.caption("Caractéristiques : " + (item['characteristics'] or "Non précisées"))
-                        shown_price = item['sea_price'] if is_sea else item['air_price']
-                        shown_label = "Prix groupage maritime" if is_sea else "Prix groupage aérien"
-                        st.metric(shown_label, f"{shown_price:,.0f} FCFA")
-                        st.caption(f"Vendeur : {item['company'] or item['full_name']}")
-                        msg = f"Bonjour, je souhaite commander le produit '{item['title']}' dans le groupage {batch['code']} ({shown_price:,.0f} FCFA)."
-                        wa_url = f"https://wa.me/{normalize_whatsapp_phone(item['whatsapp'])}?text={urllib.parse.quote(msg)}"
-                        st.markdown(f'<a href="{wa_url}" target="_blank" class="whatsapp-btn">💬 Choisir / Contacter le vendeur sur WhatsApp</a>', unsafe_allow_html=True)
+            st.markdown("### 🛒 Produits publiés par les vendeurs (4 par ligne)")
+            render_batch_seller_products_grid(batch, batch_seller_products, conn)
 
-        with st.expander("🙋 S'inscrire manuellement à ce groupage avec un autre produit"):
-            render_batch_registration_form(batch, conn)
+        if batch_products:
+            st.markdown("### 📦 Produits du catalogue dans ce groupage")
+            for prod in batch_products:
+                render_product_card(prod, conn, key_prefix=f"b_{batch['id']}", forced_batch_id=batch['id'])
+
+        if not batch_seller_products and not batch_products:
+            st.info("Aucun produit disponible dans ce groupage pour le moment.")
+
+        render_batch_cart_and_registration(batch, conn)
 
     conn.close()
 
